@@ -73,7 +73,7 @@ const Orders = ({user}) => {
                     const matchesYear = orderYear === Number(year);
                     return matchesStatus && matchesYear;
                 })
-                ?.slice().reverse().map((order, index) => (
+                ?.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)).map((order, index) => (
                     <div key={index} className="w-full bg-white shadow-sm hover:shadow-md transition-shadow rounded-3xl p-6 flex flex-col gap-6 border border-gray-100 group" >
                         <div className="flex items-center justify-between flex-wrap gap-4 border-b border-gray-50 pb-6">
                             <div className="flex items-center gap-4">

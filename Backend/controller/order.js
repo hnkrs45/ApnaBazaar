@@ -7,17 +7,27 @@ import USER from '../models/user.js';
 import { generateOrderId } from '../services/generateOrderId.js';
 import { sendOrderConfirmation } from '../emails/sendMail.js';
 
-// ── Safe Razorpay instance getter (never crashes on startup if env var missing) ──
-const getRazorpayInstance = () => {
-  const key_id =
-    process.env.RAZORPAY_ID_KEY ||
+// ── Safe Razorpay instance getter (accepts either naming convention and trims whitespace) ──
+const getRazorpayCredentials = () => {
+  const key_id = (
     process.env.RAZORPAY_KEY_ID ||
-    "rzp_test_placeholder";
-  const key_secret =
-    process.env.RAZORPAY_SECRET_KEY ||
+    process.env.RAZORPAY_ID_KEY ||
+    ""
+  ).trim();
+  const key_secret = (
     process.env.RAZORPAY_KEY_SECRET ||
-    "dummy_secret_key";
-  return new Razorpay({ key_id, key_secret });
+    process.env.RAZORPAY_SECRET_KEY ||
+    ""
+  ).trim();
+  return { key_id, key_secret };
+};
+
+const getRazorpayInstance = () => {
+  const { key_id, key_secret } = getRazorpayCredentials();
+  return new Razorpay({
+    key_id: key_id || "rzp_test_placeholder",
+    key_secret: key_secret || "dummy_secret_key",
+  });
 };
 
 export const CreateOrder = async (req, res) => {
@@ -124,10 +134,11 @@ export const CreateOrder = async (req, res) => {
     };
 
     // ── Fix B02: use 'instance' (the correct variable name) ──
+    const { key_id } = getRazorpayCredentials();
     const order = await getRazorpayInstance().orders.create(orderOptions);
     return res.json({
       success: true,
-      key_id: process.env.RAZORPAY_ID_KEY,
+      key_id,
       amount: order.amount,
       order_id: order.id,
       product_name: items[0]?.name?.en || items[0]?.name || "ApnaBazaar Order",
@@ -160,8 +171,8 @@ export const verifyPayment = async (req, res) => {
     }
 
     // ── Fix B01: Verify signature strictly — no bypass_test backdoor ──
-    const secret = process.env.RAZORPAY_SECRET_KEY || process.env.RAZORPAY_KEY_SECRET || 'dummy_secret_key';
-    const shasum = crypto.createHmac('sha256', secret);
+    const { key_secret } = getRazorpayCredentials();
+    const shasum = crypto.createHmac('sha256', key_secret);
     shasum.update(order_id + "|" + payment_id);
     const generated_signature = shasum.digest('hex');
 
@@ -259,20 +270,16 @@ export const verifyPayment = async (req, res) => {
 export const getOrders = async (req, res) => {
   try {
     const userId = req?.user?._id;
-    const user = await USER.findById(userId).populate({
-      path: "orders",
-      populate: {
+    const orders = await ORDER.find({ user: userId })
+      .sort({ createdAt: -1 })
+      .populate({
         path: "items.product",
         model: "Product",
         select: "name price images"
-      }
-    });
+      })
+      .lean();
 
-    if (!user) {
-      return res.status(404).json({ success: false, message: "User not found" });
-    }
-
-    return res.status(200).json({ success: true, orders: user.orders || [] });
+    return res.status(200).json({ success: true, orders: orders || [] });
   } catch (error) {
     console.error("getOrders error:", error);
     return res.status(500).json({ success: false, message: "Error fetching orders" });
