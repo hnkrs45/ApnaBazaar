@@ -483,3 +483,90 @@ export const deleteReview = async (req, res) => {
         res.status(500).json({ success: false, message: isProduction() ? "Failed to delete review" : error.message });
     }
 }
+
+export const addAddress = async (req, res) => {
+    try {
+        const { name, email, street, city, state, zipcode, phone } = req.body;
+        if (!name || !street || !city || !state || !zipcode || !phone) {
+            return res.status(400).json({ success: false, message: "Name, street, city, state, zipcode and phone are required" });
+        }
+        const user = await USER.findById(req.user._id);
+        if (!user) {
+            return res.status(404).json({ success: false, message: "User not found" });
+        }
+        const newAddress = {
+            name: name.trim(),
+            email: (email || user.email || "").trim(),
+            street: street.trim(),
+            city: city.trim(),
+            state: state.trim(),
+            zipcode: zipcode.toString().trim(),
+            phone: phone.toString().trim()
+        };
+        user.addresses.push(newAddress);
+        await user.save();
+        return res.status(201).json({ success: true, message: "Address added successfully", addresses: user.addresses });
+    } catch (error) {
+        console.error("addAddress error:", error);
+        return res.status(500).json({ success: false, message: isProduction() ? "Failed to add address" : error.message });
+    }
+};
+
+export const updateAddress = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { name, email, street, city, state, zipcode, phone } = req.body;
+        const user = await USER.findById(req.user._id);
+        if (!user) {
+            return res.status(404).json({ success: false, message: "User not found" });
+        }
+
+        const addressIndex = user.addresses.findIndex((addr, idx) => 
+            (addr._id && addr._id.toString() === id) || idx.toString() === id
+        );
+
+        if (addressIndex === -1) {
+            return res.status(404).json({ success: false, message: "Address not found" });
+        }
+
+        const currentAddr = user.addresses[addressIndex];
+        currentAddr.name = name ? name.trim() : currentAddr.name;
+        currentAddr.email = email ? email.trim() : currentAddr.email;
+        currentAddr.street = street ? street.trim() : currentAddr.street;
+        currentAddr.city = city ? city.trim() : currentAddr.city;
+        currentAddr.state = state ? state.trim() : currentAddr.state;
+        currentAddr.zipcode = zipcode ? zipcode.toString().trim() : currentAddr.zipcode;
+        currentAddr.phone = phone ? phone.toString().trim() : currentAddr.phone;
+
+        await user.save();
+        return res.status(200).json({ success: true, message: "Address updated successfully", addresses: user.addresses });
+    } catch (error) {
+        console.error("updateAddress error:", error);
+        return res.status(500).json({ success: false, message: isProduction() ? "Failed to update address" : error.message });
+    }
+};
+
+export const deleteAddress = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const user = await USER.findById(req.user._id);
+        if (!user) {
+            return res.status(404).json({ success: false, message: "User not found" });
+        }
+
+        const addressIndex = user.addresses.findIndex((addr, idx) => 
+            (addr._id && addr._id.toString() === id) || idx.toString() === id
+        );
+
+        if (addressIndex === -1) {
+            return res.status(404).json({ success: false, message: "Address not found" });
+        }
+
+        user.addresses.splice(addressIndex, 1);
+        await user.save();
+        return res.status(200).json({ success: true, message: "Address deleted successfully", addresses: user.addresses });
+    } catch (error) {
+        console.error("deleteAddress error:", error);
+        return res.status(500).json({ success: false, message: isProduction() ? "Failed to delete address" : error.message });
+    }
+};

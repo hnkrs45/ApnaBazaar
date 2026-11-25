@@ -206,8 +206,11 @@ const Checkout = () => {
                 <div className="steps flex items-center gap-4 bg-white p-6 rounded-3xl shadow-sm border border-gray-100">
                     {[1,2,3].map((step, index) => (
                         <div key={index} className="flex items-center flex-1 last:flex-none">
-                            <div className="flex flex-col items-center gap-2">
-                                <div className={`w-10 h-10 text-sm font-black rounded-full flex justify-center items-center transition-all ${count > step ? "bg-organic-green text-white shadow-lg shadow-organic-green/20" : count === step ? "bg-gray-800 text-white shadow-lg" : "bg-gray-100 text-gray-400 border border-gray-200"}`}>
+                            <div 
+                                onClick={() => count > step && setCount(step)}
+                                className={`flex flex-col items-center gap-2 ${count > step ? "cursor-pointer group" : ""}`}
+                            >
+                                <div className={`w-10 h-10 text-sm font-black rounded-full flex justify-center items-center transition-all ${count > step ? "bg-organic-green text-white shadow-lg shadow-organic-green/20 group-hover:scale-105" : count === step ? "bg-gray-800 text-white shadow-lg" : "bg-gray-100 text-gray-400 border border-gray-200"}`}>
                                     {count > step ? "✓" : step}
                                 </div>
                                 <span className={`text-[11px] font-bold uppercase tracking-wider ${count >= step ? "text-gray-800" : "text-gray-400"}`}>

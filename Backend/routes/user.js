@@ -15,7 +15,10 @@ import {
   interection,
   addRatingReview,
   editReview,
-  deleteReview
+  deleteReview,
+  addAddress,
+  updateAddress,
+  deleteAddress
 } from "../controller/user.js";
 import { auth } from "../services/auth.js";
 import { authLimiter } from "../middleware/rateLimiter.js";
@@ -41,6 +44,11 @@ router.get('/wishlist/get', auth, getWishlist);
 // Profile (protected)
 router.put('/update', auth, updateUser);
 router.post('/addvendor', auth, addVendor);
+
+// Address (protected)
+router.post('/address', auth, addAddress);
+router.put('/address/:id', auth, updateAddress);
+router.delete('/address/:id', auth, deleteAddress);
 
 // Interaction / ML data — both spellings protected
 router.post('/interaction', auth, interection);   // correct spelling, protected

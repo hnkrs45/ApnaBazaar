@@ -9,8 +9,7 @@ const addressSchema = new mongoose.Schema(
     state: { type: String },
     zipcode: { type: String },
     phone: { type: String },
-  },
-  { _id: false }
+  }
 );
 
 const vendorSchema = new mongoose.Schema({

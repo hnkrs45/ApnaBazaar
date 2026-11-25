@@ -78,6 +78,18 @@ export const updateUserDetail = (formData) => {
     return api.put('/api/user/update', formData)
 }
 
+export const addUserAddress = (addressData) => {
+    return api.post('/api/user/address', addressData)
+}
+
+export const updateUserAddress = (id, addressData) => {
+    return api.put(`/api/user/address/${id}`, addressData)
+}
+
+export const deleteUserAddress = (id) => {
+    return api.delete(`/api/user/address/${id}`)
+}
+
 export const addVendor = (detail) => {
     return api.post('/api/user/addvendor', detail)
 }
